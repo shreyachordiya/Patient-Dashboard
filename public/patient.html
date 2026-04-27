@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Patient Dashboard — MediCloud</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue:#2563EB; --blue-dark:#1D4ED8; --green:#059669; --red:#DC2626; --bg:#F0F4FF; --white:#fff; --gray:#6B7280; --text:#111827; --border:#E5E7EB; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); min-height: 100vh; }
+    nav { background: var(--white); border-bottom: 1px solid var(--border); padding: 0 30px; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+    .logo { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--blue); }
+    .nav-right { display: flex; align-items: center; gap: 16px; }
+    .user-badge { background: var(--bg); padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--blue); }
+    .logout { font-size: 13px; color: var(--gray); cursor: pointer; border: none; background: none; }
+    .logout:hover { color: var(--red); }
+    main { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+    .welcome { margin-bottom: 24px; }
+    .welcome h2 { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); }
+    .welcome p { color: var(--gray); font-size: 14px; margin-top: 4px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+    .tab { padding: 9px 20px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--white); font-size: 14px; font-weight: 500; cursor: pointer; color: var(--gray); transition: all .2s; }
+    .tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+    .card { background: var(--white); border-radius: 14px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .card h3 { font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    label { font-size: 13px; font-weight: 500; color: var(--text); display: block; margin-bottom: 5px; }
+    input, select, textarea { width: 100%; padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; transition: border .2s; margin-bottom: 14px; color: var(--text); }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    button.btn { padding: 11px 24px; background: var(--blue); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s; font-family: 'DM Sans', sans-serif; }
+    button.btn:hover { background: var(--blue-dark); }
+    .msg { padding: 10px 13px; border-radius: 8px; font-size: 13px; margin-top: 10px; display: none; }
+    .msg.success { background: #ECFDF5; color: var(--green); display: block; }
+    .msg.error { background: #FEF2F2; color: var(--red); display: block; }
+    .apt-card { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .apt-info h4 { font-size: 15px; font-weight: 600; color: var(--text); }
+    .apt-info p { font-size: 13px; color: var(--gray); margin-top: 3px; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .badge.pending { background: #FEF3C7; color: #92400E; }
+    .badge.confirmed { background: #DBEAFE; color: #1E40AF; }
+    .badge.completed { background: #D1FAE5; color: #065F46; }
+    .badge.cancelled { background: #FEE2E2; color: #991B1B; }
+    .cancel-btn { font-size: 12px; color: var(--red); cursor: pointer; border: 1px solid #FECACA; background: #FEF2F2; border-radius: 6px; padding: 5px 10px; margin-top: 8px; }
+    .presc-card { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    .presc-card h4 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .presc-card p { font-size: 13px; color: var(--gray); margin-bottom: 4px; }
+    .med-tag { display: inline-block; background: #EFF6FF; color: var(--blue); border-radius: 6px; padding: 3px 9px; font-size: 12px; margin: 3px 3px 3px 0; }
+    .empty { text-align: center; color: var(--gray); padding: 40px 0; font-size: 14px; }
+    .section { display: none; }
+    .section.active { display: block; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🏥 MediCloud</div>
+  <div class="nav-right">
+    <div class="user-badge">👤 Patient: <span id="userName">...</span></div>
+    <button class="logout" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<main>
+  <div class="welcome">
+    <h2>Patient Dashboard</h2>
+    <p>Book appointments, view your prescriptions — all stored securely on the cloud.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showSection('book')">📅 Book Appointment</button>
+    <button class="tab" onclick="showSection('appointments')">My Appointments</button>
+    <button class="tab" onclick="showSection('prescriptions')">💊 My Prescriptions</button>
+  </div>
+
+  <!-- BOOK APPOINTMENT -->
+  <div class="section active" id="book">
+    <div class="card">
+      <h3>Book a New Appointment</h3>
+      <label>Select Doctor</label>
+      <select id="doctorSelect"><option value="">Loading doctors...</option></select>
+      <div class="row">
+        <div><label>Date</label><input type="date" id="aptDate"/></div>
+        <div><label>Time</label><input type="time" id="aptTime"/></div>
+      </div>
+      <label>Reason for Visit</label>
+      <textarea id="aptReason" rows="3" placeholder="Describe your symptoms or reason..."></textarea>
+      <button class="btn" onclick="bookAppointment()">Book Appointment</button>
+      <div class="msg" id="bookMsg"></div>
+    </div>
+  </div>
+
+  <!-- MY APPOINTMENTS -->
+  <div class="section" id="appointments">
+    <div class="card">
+      <h3>My Appointments</h3>
+      <div id="aptList"><div class="empty">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- MY PRESCRIPTIONS -->
+  <div class="section" id="prescriptions">
+    <div class="card">
+      <h3>My Prescriptions</h3>
+      <div id="prescList"><div class="empty">Loading...</div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const token = localStorage.getItem('token');
+  const name = localStorage.getItem('name');
+  if (!token) window.location.href = '/';
+  document.getElementById('userName').textContent = name;
+
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+    if (id === 'appointments') loadAppointments();
+    if (id === 'prescriptions') loadPrescriptions();
+  }
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+
+  function showMsg(id, text, type) {
+    const el = document.getElementById(id);
+    el.textContent = text; el.className = 'msg ' + type;
+  }
+
+  const headers = () => ({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token });
+
+  // Load doctors
+  async function loadDoctors() {
+    const res = await fetch('/api/auth/doctors');
+    const docs = await res.json();
+    const sel = document.getElementById('doctorSelect');
+    sel.innerHTML = '<option value="">-- Select a Doctor --</option>' +
+      docs.map(d => `<option value="${d._id}">Dr. ${d.name} — ${d.specialization || 'General'}</option>`).join('');
+  }
+
+  async function bookAppointment() {
+    const doctorId = document.getElementById('doctorSelect').value;
+    const date = document.getElementById('aptDate').value;
+    const time = document.getElementById('aptTime').value;
+    const reason = document.getElementById('aptReason').value;
+    if (!doctorId || !date || !time || !reason) return showMsg('bookMsg', 'Please fill all fields', 'error');
+    const res = await fetch('/api/appointments/book', {
+      method: 'POST', headers: headers(),
+      body: JSON.stringify({ doctorId, date, time, reason })
+    });
+    const data = await res.json();
+    showMsg('bookMsg', data.message, res.ok ? 'success' : 'error');
+  }
+
+  async function loadAppointments() {
+    const res = await fetch('/api/appointments/my', { headers: headers() });
+    const apts = await res.json();
+    const el = document.getElementById('aptList');
+    if (!apts.length) { el.innerHTML = '<div class="empty">No appointments yet. Book one!</div>'; return; }
+    el.innerHTML = apts.map(a => `
+      <div class="apt-card">
+        <div class="apt-info">
+          <h4>Dr. ${a.doctor?.name || 'Unknown'} <small style="font-weight:400;color:#6B7280">— ${a.doctor?.specialization || 'General'}</small></h4>
+          <p>📅 ${a.date} at ${a.time} &nbsp;|&nbsp; ${a.reason}</p>
+          ${a.status !== 'completed' ? `<button class="cancel-btn" onclick="cancelApt('${a._id}')">Cancel</button>` : ''}
+        </div>
+        <span class="badge ${a.status}">${a.status}</span>
+      </div>`).join('');
+  }
+
+  async function cancelApt(id) {
+    if (!confirm('Cancel this appointment?')) return;
+    await fetch('/api/appointments/cancel/' + id, { method: 'DELETE', headers: headers() });
+    loadAppointments();
+  }
+
+  async function loadPrescriptions() {
+    const res = await fetch('/api/prescriptions/my', { headers: headers() });
+    const prescs = await res.json();
+    const el = document.getElementById('prescList');
+    if (!prescs.length) { el.innerHTML = '<div class="empty">No prescriptions yet.</div>'; return; }
+    el.innerHTML = prescs.map(p => `
+      <div class="presc-card">
+        <h4>🩺 ${p.diagnosis}</h4>
+        <p>By Dr. ${p.doctor?.name} — ${new Date(p.createdAt).toLocaleDateString()}</p>
+        <div style="margin-top:8px">${(p.medicines||[]).map(m => `<span class="med-tag">💊 ${m.name} ${m.dosage} for ${m.duration}</span>`).join('')}</div>
+        ${p.notes ? `<p style="margin-top:8px;font-style:italic">Notes: ${p.notes}</p>` : ''}
+      </div>`).join('');
+  }
+
+  loadDoctors();
+</script>
+</body>
+</html>
